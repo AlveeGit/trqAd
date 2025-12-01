@@ -1,98 +1,129 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useState } from "react";
+import { FlatList, Platform, StyleSheet } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { AdModal } from "@/components/AdModal";
+import { GameCard } from "@/components/GameCard";
+import { GameModal } from "@/components/GameModal";
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { AD_CONFIG } from "@/config/ads";
+import { Colors } from "@/constants/theme";
+import { useTheme } from "@/contexts/ThemeContext";
+import { Game, games } from "@/data/games";
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const { theme } = useTheme();
+  const colors = Colors[theme];
+  const [selectedGame, setSelectedGame] = useState<Game | null>(null);
+  const [isGameModalVisible, setIsGameModalVisible] = useState(false);
+  const [isAdModalVisible, setIsAdModalVisible] = useState(false);
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
+  const handleGamePress = (game: Game) => {
+    setSelectedGame(game);
+    setIsGameModalVisible(true);
+  };
+
+  const handleGameClose = () => {
+    setIsGameModalVisible(false);
+    // Show ad modal after game closes
+    setIsAdModalVisible(true);
+  };
+
+  const handleGameComplete = () => {
+    setIsGameModalVisible(false);
+    // Show ad modal after game completes
+    setIsAdModalVisible(true);
+  };
+
+  const handleAdClose = () => {
+    setIsAdModalVisible(false);
+    setSelectedGame(null);
+  };
+
+  const renderGameCard = ({ item }: { item: Game }) => (
+    <GameCard game={item} onPress={() => handleGamePress(item)} />
+  );
+
+  return (
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      edges={["top"]}
+    >
+      <ThemedView
+        style={[styles.header, { backgroundColor: colors.background }]}
+      >
+        <ThemedText type="title" style={styles.title}>
+          Games
+        </ThemedText>
+        <ThemedText style={[styles.subtitle, { color: colors.textSecondary }]}>
+          Choose a game to play
         </ThemedText>
       </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+
+      <FlatList
+        data={games}
+        renderItem={renderGameCard}
+        keyExtractor={(item) => item.id}
+        numColumns={2}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        columnWrapperStyle={styles.row}
+      />
+
+      {selectedGame && (
+        <>
+          <GameModal
+            visible={isGameModalVisible}
+            gameUrl={selectedGame.url}
+            gameTitle={selectedGame.title}
+            onClose={handleGameClose}
+            onGameComplete={handleGameComplete}
+          />
+          <AdModal
+            visible={isAdModalVisible}
+            adUrl={AD_CONFIG.reviveAdUrl}
+            onClose={handleAdClose}
+            closeDelay={AD_CONFIG.closeDelay}
+          />
+        </>
+      )}
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  header: {
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+      },
+      android: {
+        elevation: 2,
+      },
+    }),
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  title: {
+    fontSize: 32,
+    fontWeight: "bold",
+    marginBottom: 4,
+  },
+  subtitle: {
+    fontSize: 16,
+  },
+  listContent: {
+    padding: 8,
+    paddingBottom: 20,
+  },
+  row: {
+    justifyContent: "space-between",
   },
 });

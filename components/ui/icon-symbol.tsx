@@ -18,6 +18,11 @@ const MAPPING = {
   'paperplane.fill': 'send',
   'chevron.left.forwardslash.chevron.right': 'code',
   'chevron.right': 'chevron-right',
+  'xmark': 'close',
+  'moon.fill': 'nights-stay',
+  'sun.max.fill': 'wb-sunny',
+  'info.circle.fill': 'info',
+  'gearshape.fill': 'settings',
 } as IconMapping;
 
 /**
